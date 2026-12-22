@@ -30,6 +30,7 @@ class SignalSnapshot:
     state: SignalState
     phase_elapsed_seconds: int
     state_elapsed_seconds: int
+    transition_reason: str | None = None
 
 
 class AdaptiveSignalController:
@@ -50,6 +51,7 @@ class AdaptiveSignalController:
             if isinstance(count, bool) or not isinstance(count, int) or count < 0:
                 raise ValueError(f"queue length for {approach} must be a non-negative integer")
 
+        transition_reason: str | None = None
         if self.state is SignalState.GREEN:
             current_demand = sum(queues[name] for name in PHASE_APPROACHES[self.phase])
             other_phase = Phase.EW if self.phase is Phase.NS else Phase.NS
@@ -62,18 +64,29 @@ class AdaptiveSignalController:
             if reached_maximum or pressure_requires_switch:
                 self.state = SignalState.YELLOW
                 self.state_elapsed = 0
+                transition_reason = (
+                    "maximum_green_reached" if reached_maximum else "opposing_demand_higher"
+                )
         elif self.state is SignalState.YELLOW and self.state_elapsed >= self.config.yellow_seconds:
             self.state = SignalState.ALL_RED
             self.state_elapsed = 0
+            transition_reason = "yellow_complete"
         elif self.state is SignalState.ALL_RED and self.state_elapsed >= self.config.all_red_seconds:
             self.phase = Phase.EW if self.phase is Phase.NS else Phase.NS
             self.state = SignalState.GREEN
             self.phase_elapsed = 0
             self.state_elapsed = 0
             self.phase_switches += 1
+            transition_reason = "all_red_complete"
 
         if self.state is SignalState.GREEN:
             self.phase_elapsed += 1
         else:
             self.state_elapsed += 1
-        return SignalSnapshot(self.phase, self.state, self.phase_elapsed, self.state_elapsed)
+        return SignalSnapshot(
+            self.phase,
+            self.state,
+            self.phase_elapsed,
+            self.state_elapsed,
+            transition_reason,
+        )
