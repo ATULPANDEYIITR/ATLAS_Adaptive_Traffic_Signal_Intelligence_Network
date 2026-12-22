@@ -99,7 +99,7 @@ class CliTests(unittest.TestCase):
         self.assertIn("total_served", payload)
     def test_cli_writes_result_file(self):
         with tempfile.TemporaryDirectory() as directory:
-            output_path = Path(directory) / "result.json"
+            output_path = Path(directory) / "nested" / "result.json"
             subprocess.run([sys.executable, str(ROOT / "main.py"), "simulate", "--duration", "30", "--output", str(output_path)], cwd=ROOT, check=True, capture_output=True, text=True)
             payload = json.loads(output_path.read_text(encoding="utf-8"))
             self.assertEqual(payload["duration_seconds"], 30)

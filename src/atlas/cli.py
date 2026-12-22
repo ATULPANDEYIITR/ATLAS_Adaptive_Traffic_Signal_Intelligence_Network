@@ -42,6 +42,7 @@ def main(argv: list[str] | None = None) -> int:
         result = TrafficSimulation().run(scenario)
         output = json.dumps(result.to_dict(), indent=2, sort_keys=True) + "\n"
         if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
             args.output.write_text(output, encoding="utf-8")
             print(f"Wrote simulation result to {args.output}")
         else:
