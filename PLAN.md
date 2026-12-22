@@ -21,7 +21,7 @@ ATLAS is a reproducible, local-first adaptive traffic-signal simulation and refe
 - [x] Per-approach metrics, auditable signal event trace, pre-service peak queue measurement, and completed-switch reason accounting are covered by tests.
 - [x] C++ rejects invalid phase enum values and phase-name conversion inputs.
 - [x] CodeQL scans Python and C++; Dependabot checks GitHub Actions dependencies.
-- [x] Release automation creates an annotated semantic tag and GitHub release only after CI and CodeQL pass for the exact main commit.
+- [x] Release automation creates an annotated backup tag at the exact original commit and an annotated semantic release tag only after CI and CodeQL pass for the exact main commit.
 
 ## Prioritized milestones
 

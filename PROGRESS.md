@@ -5,7 +5,7 @@
 - Repository: ATULPANDEYIITR/ATLAS_Adaptive_Traffic_Signal_Intelligence_Network
 - Target branch: main
 - Original commit: af8c1444af050337935fadad11e03ae0bd8274c2
-- Backup: branch backup-before-agent points to the exact original commit.
+- Backup: branch backup-before-agent and the release workflow's annotated backup-before-agent tag point to the exact original commit.
 - Application: Python four-approach adaptive traffic simulation plus C++17 phase-selection reference.
 - Candidate release: 1.0.0. Release automation creates v1.0.0 after successful CI and CodeQL runs on the exact main commit.
 - Access: authenticated account has admin and push permission. The default branch was unprotected when inspected.
@@ -13,7 +13,7 @@
 ## Completed
 
 - [x] Verified repository identity, default branch, and push access.
-- [x] Preserved the original state on backup-before-agent.
+- [x] Preserved the original state on a backup branch; release automation now also creates the matching annotated backup-before-agent tag idempotently.
 - [x] Inspected original files, commit history, issues, pull requests, releases, and workflow configuration.
 - [x] Implemented validated Python scenario and signal configuration models.
 - [x] Implemented adaptive NS/EW control with minimum/maximum green, yellow, and all-red clearance states.
@@ -38,7 +38,7 @@
 
 - [ ] Confirm CI results for the analytics and release-automation commit.
 - [ ] Confirm CodeQL completes successfully for Python and C++ on the same commit.
-- [ ] Confirm the v1.0.0 annotated tag and GitHub release were created by the post-CI release workflow.
+- [ ] Confirm the backup-before-agent annotated tag, v1.0.0 annotated tag, and GitHub release were created by the post-CI release workflow.
 - [ ] Confirm the published main tree and backup branch still point to their expected commits.
 
 ## Known constraints and safety boundaries

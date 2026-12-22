@@ -123,7 +123,7 @@ GitHub Actions tests Python 3.10 through 3.13, lints and compiles Python, runs t
 
 ## Releases
 
-`RELEASE_VERSION` is the source of the release version. After a commit changing this file reaches `main` and both CI and CodeQL pass for that exact commit, release automation creates an annotated `v<version>` Git tag and a GitHub release with generated notes. Use a new semantic version for each release; existing tags and releases are not overwritten.
+`RELEASE_VERSION` is the source of the release version. After a commit changing this file reaches `main` and both CI and CodeQL pass for that exact commit, release automation verifies CI and CodeQL for that exact commit, creates the annotated `backup-before-agent` tag at the original starter commit if absent, then creates an annotated `v<version>` Git tag and a GitHub release with generated notes. Use a new semantic version for each release; existing tags and releases are not overwritten.
 
 ## Deployment
 

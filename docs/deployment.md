@@ -19,7 +19,7 @@ GitHub Actions runs Python lint/source checks and unit/integration tests on Pyth
 
 ## Release automation
 
-`RELEASE_VERSION` contains a plain semantic version such as `1.0.0`. When a push to `main` has passed both CI and CodeQL, the release workflow checks out the exact tested commit, validates the version, creates an annotated `v<version>` tag if absent, and publishes a GitHub release with generated notes. It does not overwrite an existing tag or release. Bump the version file in a new commit to prepare another release. A failed CI or CodeQL run never publishes a release.
+`RELEASE_VERSION` contains a plain semantic version such as `1.0.0`. When a push to `main` has passed both CI and CodeQL, the release workflow checks out the exact tested commit, validates the version, creates the annotated `backup-before-agent` tag at the exact original starter commit if absent, creates an annotated `v<version>` tag if absent, and publishes a GitHub release with generated notes. It does not overwrite an existing tag or release. Bump the version file in a new commit to prepare another release. A failed CI or CodeQL run never publishes a release.
 
 ## Operational safety
 
