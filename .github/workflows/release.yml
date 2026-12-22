@@ -2,7 +2,7 @@ name: Release
 
 on:
   workflow_run:
-    workflows: ["CI", "CodeQL"]
+    workflows: ["CI"]
     types: [completed]
     branches: [main]
 
@@ -41,7 +41,7 @@ jobs:
           fi
           echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
 
-      - name: Create annotated tag and GitHub release
+      - name: Wait for matching CodeQL scan and publish release
         uses: actions/github-script@v9
         env:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
@@ -51,29 +51,62 @@ jobs:
             const { owner, repo } = context.repo;
             const tagName = process.env.RELEASE_TAG;
             const targetSha = process.env.TARGET_SHA;
+
             const runs = await github.rest.actions.listWorkflowRunsForRepo({
               owner,
               repo,
               head_sha: targetSha,
               per_page: 100,
             });
-            const successfulRun = (name) => runs.data.workflow_runs.some((run) =>
-              run.name === name &&
+            const ciRun = runs.data.workflow_runs.find((run) =>
+              run.name === "CI" &&
               run.head_sha === targetSha &&
               run.event === "push" &&
               run.conclusion === "success"
             );
-            if (!successfulRun("CI") || !successfulRun("CodeQL")) {
-              core.setFailed("Release requires successful CI and CodeQL runs for the exact main commit.");
+            if (!ciRun) {
+              core.setFailed("Release requires a successful CI run for the exact main commit.");
+              return;
+            }
+
+            const deadline = Date.now() + 15 * 60 * 1000;
+            let codeqlRun;
+            while (Date.now() < deadline) {
+              const response = await github.rest.actions.listWorkflowRunsForRepo({
+                owner,
+                repo,
+                head_sha: targetSha,
+                per_page: 100,
+              });
+              codeqlRun = response.data.workflow_runs
+                .filter((run) =>
+                  run.name === "CodeQL" &&
+                  run.head_sha === targetSha &&
+                  run.event === "push"
+                )
+                .sort((left, right) => right.created_at.localeCompare(left.created_at))[0];
+
+              if (codeqlRun?.status === "completed") break;
+              await new Promise((resolve) => setTimeout(resolve, 15000));
+            }
+
+            if (!codeqlRun || codeqlRun.status !== "completed") {
+              core.setFailed("Matching CodeQL scan did not finish within 15 minutes; release was not published.");
+              return;
+            }
+            if (codeqlRun.conclusion !== "success") {
+              core.setFailed(`Matching CodeQL scan concluded ${codeqlRun.conclusion}; release was not published.`);
+              return;
+            }
+
+            const main = await github.rest.repos.getBranch({ owner, repo, branch: "main" });
+            if (main.data.commit.sha !== targetSha) {
+              core.notice("main moved after CI; this older commit will not be released.");
               return;
             }
 
             try {
-              await github.rest.git.getRef({
-                owner,
-                repo,
-                ref: `tags/${tagName}`,
-              });
+              await github.rest.git.getRef({ owner, repo, ref: `tags/${tagName}` });
               core.notice(`Tag ${tagName} already exists; it will not be overwritten.`);
             } catch (error) {
               if (error.status !== 404) throw error;
