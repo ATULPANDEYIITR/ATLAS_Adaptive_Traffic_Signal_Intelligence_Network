@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: atlas-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install linter
+        run: python -m pip install --disable-pip-version-check ruff
+      - name: Lint Python
+        run: ruff check src tests main.py
+      - name: Compile Python sources
+        run: python -m compileall -q src tests main.py
+      - name: Run Python tests
+        run: python -m unittest discover -s tests -v
+      - name: Run CLI smoke test
+        run: python main.py simulate --config config/example_scenario.json --duration 120 --seed 17 > atlas-result.json
+      - name: Validate CLI JSON
+        run: python -c "import json; d=json.load(open('atlas-result.json', encoding='utf-8')); assert d['duration_seconds']==120 and d['seed']==17"
+
+  cpp:
+    name: C++17 build and tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Configure CMake
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build C++ targets
+        run: cmake --build build --parallel 2
+      - name: Run CTest
+        run: ctest --test-dir build --output-on-failure
