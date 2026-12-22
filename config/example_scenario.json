@@ -1,0 +1,19 @@
+{
+  "duration_seconds": 900,
+  "seed": 7,
+  "arrivals_per_hour": {
+    "north": 420,
+    "south": 380,
+    "east": 650,
+    "west": 610
+  },
+  "signal": {
+    "min_green_seconds": 10,
+    "max_green_seconds": 60,
+    "yellow_seconds": 3,
+    "all_red_seconds": 1,
+    "switch_threshold": 1.2,
+    "capacity_vph_per_lane": 1800,
+    "lanes_per_approach": 1
+  }
+}
