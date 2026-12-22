@@ -13,9 +13,13 @@ ATLAS is packaged as a local command-line simulator. It can be run on a develope
 5. Archive the JSON output with the scenario file and code revision so the result can be reproduced.
 6. Review residual queues as well as throughput and waiting-time metrics; a high served count alone does not establish a good signal plan.
 
-## Continuous integration
+## Continuous integration and security
 
-GitHub Actions runs Python lint/source checks and unit/integration tests, builds the C++ targets, and executes CTest. The workflow is triggered by pushes to main, pull requests, and manual dispatch. It uses read-only repository permissions and does not deploy or publish artifacts.
+GitHub Actions runs Python lint/source checks and unit/integration tests on Python 3.10 through 3.13, builds the C++ targets, and executes CTest. CodeQL scans both Python and C++ on changes to `main`, pull requests, and a weekly schedule. Dependabot checks GitHub Actions versions monthly. Workflows use read-only permissions unless a narrowly scoped release workflow needs repository-content write access.
+
+## Release automation
+
+`RELEASE_VERSION` contains a plain semantic version such as `1.0.0`. When a push to `main` has passed both CI and CodeQL, the release workflow checks out the exact tested commit, validates the version, creates an annotated `v<version>` tag if absent, and publishes a GitHub release with generated notes. It does not overwrite an existing tag or release. Bump the version file in a new commit to prepare another release. A failed CI or CodeQL run never publishes a release.
 
 ## Operational safety
 

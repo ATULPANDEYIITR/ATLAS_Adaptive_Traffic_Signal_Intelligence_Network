@@ -1,0 +1,117 @@
+name: Release
+
+on:
+  workflow_run:
+    workflows: ["CI", "CodeQL"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: atlas-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish verified release
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the exact CI-tested commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+
+      - name: Validate release version
+        id: version
+        shell: bash
+        run: |
+          VERSION="$(tr -d '[:space:]' < RELEASE_VERSION)"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "RELEASE_VERSION must contain major.minor.patch only" >&2
+            exit 1
+          fi
+          echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Create annotated tag and GitHub release
+        uses: actions/github-script@v9
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const tagName = process.env.RELEASE_TAG;
+            const targetSha = process.env.TARGET_SHA;
+            const runs = await github.rest.actions.listWorkflowRunsForRepo({
+              owner,
+              repo,
+              head_sha: targetSha,
+              per_page: 100,
+            });
+            const successfulRun = (name) => runs.data.workflow_runs.some((run) =>
+              run.name === name &&
+              run.head_sha === targetSha &&
+              run.event === "push" &&
+              run.conclusion === "success"
+            );
+            if (!successfulRun("CI") || !successfulRun("CodeQL")) {
+              core.setFailed("Release requires successful CI and CodeQL runs for the exact main commit.");
+              return;
+            }
+
+            try {
+              await github.rest.git.getRef({
+                owner,
+                repo,
+                ref: `tags/${tagName}`,
+              });
+              core.notice(`Tag ${tagName} already exists; it will not be overwritten.`);
+            } catch (error) {
+              if (error.status !== 404) throw error;
+              const annotatedTag = await github.rest.git.createTag({
+                owner,
+                repo,
+                tag: tagName,
+                message: `ATLAS ${tagName}`,
+                object: targetSha,
+                type: "commit",
+              });
+              await github.rest.git.createRef({
+                owner,
+                repo,
+                ref: `refs/tags/${tagName}`,
+                sha: annotatedTag.data.sha,
+              });
+              core.notice(`Created annotated tag ${tagName} at ${targetSha}.`);
+            }
+
+            try {
+              const existingRelease = await github.rest.repos.getReleaseByTag({
+                owner,
+                repo,
+                tag: tagName,
+              });
+              core.notice(`Release ${tagName} already exists at ${existingRelease.data.html_url}.`);
+            } catch (error) {
+              if (error.status !== 404) throw error;
+              const release = await github.rest.repos.createRelease({
+                owner,
+                repo,
+                tag_name: tagName,
+                name: `ATLAS ${tagName}`,
+                target_commitish: targetSha,
+                generate_release_notes: true,
+                draft: false,
+                prerelease: false,
+              });
+              core.notice(`Published ${release.data.html_url}.`);
+            }

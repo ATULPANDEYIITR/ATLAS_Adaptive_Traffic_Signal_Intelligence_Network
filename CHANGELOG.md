@@ -2,10 +2,13 @@
 
 All notable project changes are recorded here.
 
-## [Unreleased]
+## [1.0.0] - 2026-12-22
 
-- Added a validated Python scenario model and deterministic four-approach traffic simulation.
-- Added demand-responsive NS/EW phase selection with minimum/maximum green and yellow/all-red clearance states.
-- Added JSON scenario input, JSON result output, and CLI validation/error handling.
-- Added a C++17 phase-selection reference and CTest coverage.
-- Added Python unit/integration tests, continuous integration, architecture/algorithm/deployment documentation, and an example scenario.
+- Delivered a validated, seeded Python simulation for a four-approach intersection.
+- Added demand-responsive NS/EW signal phases with minimum/maximum green and explicit yellow/all-red clearance intervals.
+- Added JSON scenario input, CLI result output, vehicle-conservation checks, and deterministic replay.
+- Added per-approach arrival, service, waiting, delay, and peak-queue metrics.
+- Added an auditable signal-state event timeline with transition reason codes and accurate completed-switch accounting.
+- Corrected peak queue measurement to sample demand before vehicle departures.
+- Added a C++17 phase-selection reference, invalid-input checks, and CTest coverage.
+- Added Python unit and integration tests, GitHub Actions CI, CodeQL scanning, Dependabot updates, architecture/algorithm/deployment documentation, and release automation.

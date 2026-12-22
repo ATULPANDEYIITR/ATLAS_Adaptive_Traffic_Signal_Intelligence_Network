@@ -18,6 +18,10 @@ ATLAS is a reproducible, local-first adaptive traffic-signal simulation and refe
 - [x] README, architecture/algorithm/deployment documentation, example scenario, changelog, progress log, environment example, and ignore rules are complete.
 - [x] A clean isolated workspace builds, tests, and runs the documented workflows without third-party runtime dependencies.
 - [x] GitHub Actions was checked on the completed implementation and documentation commit; all five jobs passed.
+- [x] Per-approach metrics, auditable signal event trace, pre-service peak queue measurement, and completed-switch reason accounting are covered by tests.
+- [x] C++ rejects invalid phase enum values and phase-name conversion inputs.
+- [x] CodeQL scans Python and C++; Dependabot checks GitHub Actions dependencies.
+- [x] Release automation creates an annotated semantic tag and GitHub release only after CI and CodeQL pass for the exact main commit.
 
 ## Prioritized milestones
 
@@ -41,5 +45,5 @@ ATLAS is a reproducible, local-first adaptive traffic-signal simulation and refe
 ## Final verification constraints
 
 - A fresh Git clone could not be completed because outbound DNS resolution for github.com is unavailable in the execution environment. The source was recreated in an isolated local workspace and verified there; GitHub Actions also checked out and tested the published repository.
-- The connected GitHub actions do not expose tag creation or release creation. The original state is preserved by the backup-before-agent branch, but no Git tag or release was fabricated.
+- The connected GitHub actions do not expose direct tag or release creation. A restricted GitHub Actions workflow now creates the semantic tag and release only after CI and CodeQL both pass.
 - No deployment target or hosted-service configuration existed. ATLAS is a local CLI simulator, so no live URL or production deployment applies.
